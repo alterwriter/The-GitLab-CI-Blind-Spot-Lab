@@ -1,0 +1,31 @@
+# DEMONSTRATION ONLY — no security scanner is installed or executed.
+# Three coordinated safeguards: workflow, job rules, approval-scope concept.
+variables:
+  ALLOWED_BRANCH_REGEX: '/^(dev|development|develop|main|master)$/'
+
+stages: [build, security]
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    # Preserve branch pipelines for explicitly in-scope source branches.
+    # Only suppress actual push pipelines; do not suppress trigger/API pipelines.
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && ($ALLOWED_BRANCH_REGEX == "" || $CI_COMMIT_BRANCH !~ $ALLOWED_BRANCH_REGEX)'
+      when: never
+    - when: always
+
+build:
+  stage: build
+  script: ['echo "Demo build"']
+
+sast:gate:
+  stage: security
+  script: ['echo "DEMO ONLY: no SAST scanning performed"']
+  rules:
+    # For MRs: skip only when BOTH source and target are outside the allowlist.
+    - if: '$ALLOWED_BRANCH_REGEX != "" && $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME !~ $ALLOWED_BRANCH_REGEX && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME !~ $ALLOWED_BRANCH_REGEX'
+      when: never
+    - if: '$ALLOWED_BRANCH_REGEX != "" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH !~ $ALLOWED_BRANCH_REGEX'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'

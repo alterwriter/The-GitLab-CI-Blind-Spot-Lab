@@ -1,0 +1,28 @@
+# DEMONSTRATION ONLY — no security scanner is installed or executed.
+# Paste into a disposable project to study GitLab pipeline creation.
+variables:
+  ALLOWED_BRANCH_REGEX: '/^(dev|development|develop|main|master)$/'
+
+stages: [build, security]
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - when: always
+
+build:
+  stage: build
+  script: ['echo "Demo build"']
+
+sast:gate:
+  stage: security
+  script: ['echo "DEMO ONLY: no SAST scanning performed"']
+  rules:
+    - if: '$ALLOWED_BRANCH_REGEX != "" && $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME !~ $ALLOWED_BRANCH_REGEX'
+      when: never
+    - if: '$ALLOWED_BRANCH_REGEX != "" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH !~ $ALLOWED_BRANCH_REGEX'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
